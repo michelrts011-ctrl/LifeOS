@@ -55,7 +55,7 @@ function renderAuth() {
     const form = new FormData($('#auth-form'));
     const email = form.get('email'), password = form.get('password');
     if (!email || !password) { $('#auth-message').textContent = 'Preencha e-mail e senha para criar sua conta.'; return; }
-    const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
+    const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.href.split('#')[0] } });
     $('#auth-message').textContent = error ? error.message : 'Cadastro iniciado. Confira seu e-mail para confirmar a conta.';
   });
 }
