@@ -100,8 +100,9 @@ function renderOverview() {
   const pending = state.tasks.filter(t=>t.status!=='done');
   const done = state.tasks.filter(t=>t.status==='done');
   const progress = state.tasks.length ? Math.round(done.length/state.tasks.length*100) : 0;
+  const greeting = 'Bom dia, ' + escapeHTML(state.user.email.split('@')[0]) + '.';
   return `
-    ${pageHeading('QUARTA-FEIRA · FOCO NO QUE IMPORTA','Bom dia, ${escapeHTML(state.user.email.split('@')[0])}.','Um passo de cada vez. Veja o que está acontecendo no seu workspace.', '<button class="primary-btn compact" data-open-create="task">'+icon('plus')+' Nova tarefa</button>')}
+    ${pageHeading('QUARTA-FEIRA · FOCO NO QUE IMPORTA',greeting,'Um passo de cada vez. Veja o que está acontecendo no seu workspace.', '<button class="primary-btn compact" data-open-create="task">'+icon('plus')+' Nova tarefa</button>')}
     <section class="welcome-panel"><div><p class="eyebrow">SEU ESPAÇO, SUAS REGRAS</p><h2>Transforme planos<br>em <span>progresso real.</span></h2><p>Organize suas prioridades e mantenha o ritmo.</p></div><div class="welcome-art"><div class="art-ring"></div><div class="art-core">L.</div><span class="art-tag">LIFE / 01</span></div></section>
     <div class="stats-grid">
       <article class="stat-card"><span>Tarefas em aberto</span><strong>${pending.length.toString().padStart(2,'0')}</strong><small>O que ainda precisa da sua atenção</small><div class="stat-icon blue">${icon('check')}</div></article>
