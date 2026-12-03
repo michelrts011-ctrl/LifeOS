@@ -25,6 +25,5 @@ jobs:
         run: npm test
       - name: Audit dependencies (non-blocking report)
         run: npm audit --audit-level=high
-        continue-on-error: true
       - name: Build
         run: npm run build
