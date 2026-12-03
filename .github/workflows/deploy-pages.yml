@@ -42,7 +42,7 @@ jobs:
             echo "Erro: o HTML final ainda aponta para o código-fonte."
             exit 1
           fi
-          grep -Eq 'src="[^"]*assets/[^"]+\\.js"' dist/index.html
+          grep -Eq 'src="[^"]*assets/[^"]+[.]js"' dist/index.html
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
