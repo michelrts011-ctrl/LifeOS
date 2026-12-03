@@ -141,13 +141,27 @@ function renderSection() {
   content.querySelectorAll('[data-open-create]').forEach(button=>button.addEventListener('click',()=>openCreate(button.dataset.openCreate)));
 }
 
-async function loadData() {
+async function loadData(expectedUserId = state.user?.id) {
+  if (!expectedUserId || state.user?.id !== expectedUserId) return;
+
   const tables = ['tasks','projects','notes','habits'];
-  const results = await Promise.all(tables.map(table=>supabase.from(table).select('*').order('created_at',{ascending:false})));
-  for (let i=0;i<tables.length;i++) {
-    if (results[i].error) console.error('Erro ao carregar',tables[i],results[i].error);
-    else state[tables[i]] = results[i].data || [];
+  const results = await Promise.all(
+    tables.map(table => supabase.from(table).select('*').order('created_at', { ascending: false }))
+  );
+
+  // Uma sessão pode mudar enquanto as consultas estão em andamento.
+  // Nunca aplique respostas da conta anterior à interface da conta atual.
+  if (state.user?.id !== expectedUserId) return;
+
+  for (let i = 0; i < tables.length; i++) {
+    if (results[i].error) {
+      console.error('Erro ao carregar', tables[i], results[i].error);
+      state[tables[i]] = [];
+    } else {
+      state[tables[i]] = results[i].data || [];
+    }
   }
+
   shell();
 }
 async function toggleTask(id) {
@@ -200,13 +214,16 @@ function start() {
     initialized = true;
     currentUserId = nextUserId;
     state.user = nextUser;
+    // Limpa os dados anteriores imediatamente ao trocar de sessão.
+    state.tasks = [];
+    state.projects = [];
+    state.notes = [];
+    state.habits = [];
+
     if (nextUser) {
-      queueMicrotask(() => loadData());
+      shell();
+      queueMicrotask(() => loadData(nextUserId));
     } else {
-      state.tasks = [];
-      state.projects = [];
-      state.notes = [];
-      state.habits = [];
       renderAuth();
     }
   });

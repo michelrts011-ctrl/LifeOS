@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,7 +21,9 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
-      - name: Dependency audit
-        run: npm audit --json || true
+      - name: Run foundation tests
+        run: npm test
+      - name: Audit dependencies (non-blocking report)
+        run: npm audit --audit-level=high
       - name: Build
         run: npm run build
