@@ -3,7 +3,17 @@ import './styles.css';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-const supabase = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+let supabase = null;
+let supabaseInitError = '';
+
+if (SUPABASE_URL && SUPABASE_KEY) {
+  try {
+    supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+  } catch (error) {
+    supabaseInitError = 'Não foi possível inicializar a conexão com o Supabase.';
+    console.error('Falha ao inicializar Supabase:', error);
+  }
+}
 
 const state = { user: null, tasks: [], projects: [], notes: [], habits: [], section: 'overview', filter: 'all' };
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -32,7 +42,7 @@ function renderAuth() {
         <p class="eyebrow">SEU SISTEMA PESSOAL</p>
         <h1>Mais clareza.<br><span>Mais controle.</span></h1>
         <p class="muted">Entre no LifeOS e organize o que importa em um só lugar.</p>
-        ${!supabase ? '<div class="notice">Configure as variáveis VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY para conectar o banco.</div>' : ''}
+        ${!supabase ? '<div class="notice">' + escapeHTML(supabaseInitError || 'Configure as variáveis VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY para conectar o banco.') + '</div>' : ''}
         <form id="auth-form" class="stack">
           <label>E-mail<input name="email" type="email" placeholder="voce@email.com" required autocomplete="email"></label>
           <label>Senha<input name="password" type="password" placeholder="Mínimo de 6 caracteres" required minlength="6" autocomplete="current-password"></label>
@@ -204,28 +214,63 @@ function openCreate(type) {
 }
 
 function start() {
-  if(!supabase){renderAuth();return;}
+  if (!supabase) {
+    renderAuth();
+    return;
+  }
+
   let initialized = false;
   let currentUserId = null;
-  supabase.auth.onAuthStateChange((_event, session) => {
-    const nextUser = session?.user || null;
-    const nextUserId = nextUser?.id || null;
-    if (initialized && nextUserId === currentUserId) return;
-    initialized = true;
-    currentUserId = nextUserId;
-    state.user = nextUser;
-    // Limpa os dados anteriores imediatamente ao trocar de sessão.
-    state.tasks = [];
-    state.projects = [];
-    state.notes = [];
-    state.habits = [];
 
-    if (nextUser) {
-      shell();
-      queueMicrotask(() => loadData(nextUserId));
-    } else {
-      renderAuth();
-    }
-  });
+  // Renderiza a tela imediatamente. A interface não depende do primeiro
+  // evento assíncrono de restauração da sessão para deixar de ficar branca.
+  renderAuth();
+
+  try {
+    supabase.auth.onAuthStateChange((_event, session) => {
+      try {
+        const nextUser = session?.user || null;
+        const nextUserId = nextUser?.id || null;
+        if (initialized && nextUserId === currentUserId) return;
+        initialized = true;
+        currentUserId = nextUserId;
+        state.user = nextUser;
+
+        state.tasks = [];
+        state.projects = [];
+        state.notes = [];
+        state.habits = [];
+
+        if (nextUser) {
+          shell();
+          queueMicrotask(() => loadData(nextUserId).catch(error => {
+            console.error('Falha ao carregar os dados:', error);
+          }));
+        } else {
+          renderAuth();
+        }
+      } catch (error) {
+        console.error('Falha ao atualizar a sessão:', error);
+        state.user = null;
+        renderAuth();
+        const message = $('#auth-message');
+        if (message) message.textContent = 'Ocorreu um erro ao abrir sua sessão. Atualize a página e tente novamente.';
+      }
+    });
+  } catch (error) {
+    console.error('Falha ao iniciar autenticação:', error);
+    renderAuth();
+    const message = $('#auth-message');
+    if (message) message.textContent = 'Não foi possível iniciar o login. Verifique a conexão e atualize a página.';
+  }
 }
-start();
+
+try {
+  start();
+} catch (error) {
+  console.error('Erro fatal ao iniciar o LifeOS:', error);
+  const app = document.querySelector('#app');
+  if (app) {
+    app.innerHTML = '<main class="auth-screen"><section class="auth-card"><div class="brand-mark">L</div><p class="eyebrow">LIFEOS</p><h1>Não foi possível abrir o LifeOS.</h1><p class="muted">Atualize a página. Se o problema continuar, envie esta mensagem ao suporte.</p></section></main>';
+  }
+}
