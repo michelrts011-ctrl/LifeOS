@@ -53,5 +53,11 @@ test('o frontend descarta respostas carregadas para uma sessão anterior', async
   const source = await readFile(new URL('main.js', sourceDir), 'utf8');
   assert.match(source, /async function loadData\(expectedUserId/);
   assert.match(source, /state\.user\?\.id !== expectedUserId/);
-  assert.match(source, /queueMicrotask\(\(\) => loadData\(nextUserId\)\)/);
+  assert.match(source, /queueMicrotask\(\(\) => loadData\(nextUserId\)\.catch/);
+});
+
+
+test('a tela de autenticação aparece antes da restauração assíncrona da sessão', async () => {
+  const source = await readFile(new URL('main.js', sourceDir), 'utf8');
+  assert.match(source, /renderAuth\(\);[\s\S]*supabase\.auth\.onAuthStateChange/);
 });
