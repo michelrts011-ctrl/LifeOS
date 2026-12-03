@@ -29,8 +29,11 @@ jobs:
       - name: Build application
         run: npm run build
         env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          # A chave Publishable é pública e própria para uso no navegador.
+          # As variáveis do repositório têm prioridade; os fallbacks evitam
+          # publicar uma tela de login desativada quando elas não estão cadastradas.
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://tcxbdtigsphbzvzlhehw.supabase.co' }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_5jVQEgZebHkmTLSjg6vDjg_IcaDQW6V' }}
           GITHUB_ACTIONS: true
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
