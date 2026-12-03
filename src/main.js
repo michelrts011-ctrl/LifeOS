@@ -222,6 +222,10 @@ function start() {
   let initialized = false;
   let currentUserId = null;
 
+  // Renderiza a tela imediatamente. A interface não depende do primeiro
+  // evento assíncrono de restauração da sessão para deixar de ficar branca.
+  renderAuth();
+
   try {
     supabase.auth.onAuthStateChange((_event, session) => {
       try {
