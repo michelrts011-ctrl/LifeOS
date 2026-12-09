@@ -48,17 +48,14 @@
           showError(event.reason?.message || event.reason || 'Falha inesperada ao iniciar a aplicação.');
         });
 
-        const entry = document.getElementById('lifeos-entry');
-        const startupTimer = window.setTimeout(() => {
-          showError('O JavaScript principal não terminou de carregar. Verifique a aba Network do navegador e confirme se os arquivos em /LifeOS/assets/ respondem com HTTP 200.');
-        }, 12000);
-        entry?.addEventListener('load', () => window.clearTimeout(startupTimer), { once: true });
-        entry?.addEventListener('error', () => {
-          window.clearTimeout(startupTimer);
-          showError('O navegador não conseguiu carregar o módulo principal do LifeOS.');
-        }, { once: true });
+        // O Vite remove atributos não essenciais do script de entrada ao compilar.
+        // Por isso, a confirmação de inicialização vem do próprio módulo, não de um ID.
+        window.setTimeout(() => {
+          if (window.__LIFEOS_BOOTED__) return;
+          showError('O JavaScript principal não concluiu a inicialização. Verifique se os arquivos em /LifeOS/assets/ respondem com HTTP 200 e se não há erros no console.');
+        }, 30000);
       })();
     </script>
-    <script id="lifeos-entry" type="module" src="/src/main.js"></script>
+    <script type="module" src="/src/main.js"></script>
   </body>
 </html>

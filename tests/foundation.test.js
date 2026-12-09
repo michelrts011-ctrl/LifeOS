@@ -61,14 +61,16 @@ test('o frontend descarta respostas carregadas para uma sessão anterior', async
 test('a tela de autenticação aparece antes da restauração assíncrona da sessão', async () => {
   const source = await readFile(new URL('main.js', sourceDir), 'utf8');
   assert.match(source, /renderAuth\(\);[\s\S]*supabase\.auth\.onAuthStateChange/);
+  assert.match(source, /window\.__LIFEOS_BOOTED__ = true/);
 });
 
 
 test('o HTML captura erros de carregamento de recursos e evita inicialização infinita', async () => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /addEventListener\('error',[\s\S]*, true\)/);
-  assert.match(html, /startupTimer/);
-  assert.match(html, /id="lifeos-entry"/);
+  assert.match(html, /__LIFEOS_BOOTED__/);
+  assert.match(html, /30000/);
+  assert.doesNotMatch(html, /id="lifeos-entry"/);
 });
 
 test('falhas ao carregar dados são apresentadas na interface', async () => {
@@ -86,4 +88,12 @@ test('a migration cria perfil automaticamente após cadastro sem expor função 
   assert.match(sql, /insert into public\.profiles/i);
   assert.match(sql, /on conflict \(id\) do nothing/i);
   assert.match(sql, /revoke all on function public\.handle_new_user\(\) from public, anon, authenticated/i);
+});
+
+
+test('o watchdog só acusa falha quando o módulo não sinaliza inicialização', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const source = await readFile(new URL('main.js', sourceDir), 'utf8');
+  assert.match(html, /if \(window\.__LIFEOS_BOOTED__\) return/);
+  assert.match(source, /window\.__LIFEOS_BOOTED__ = true/);
 });

@@ -297,3 +297,6 @@ try {
     app.innerHTML = '<main class="auth-screen"><section class="auth-card"><div class="brand-mark">L</div><p class="eyebrow">LIFEOS</p><h1>Não foi possível abrir o LifeOS.</h1><p class="muted">Atualize a página. Se o problema continuar, envie esta mensagem ao suporte.</p></section></main>';
   }
 }
+
+// Sinaliza que o módulo foi executado e a interface inicial foi montada.
+window.__LIFEOS_BOOTED__ = true;
