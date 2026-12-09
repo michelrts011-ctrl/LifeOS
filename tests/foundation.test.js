@@ -85,5 +85,5 @@ test('a migration cria perfil automaticamente após cadastro sem expor função 
   assert.match(sql, /after insert on auth\.users/i);
   assert.match(sql, /insert into public\.profiles/i);
   assert.match(sql, /on conflict \(id\) do nothing/i);
-  assert.match(sql, /revoke all on function public\\.handle_new_user\(\) from public, anon, authenticated/i);
+  assert.match(sql, /revoke all on function public\.handle_new_user\(\) from public, anon, authenticated/i);
 });
