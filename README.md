@@ -76,7 +76,7 @@ A confirmação de e-mail deve redirecionar para o caminho do projeto, não para
 
 ## Funcionalidades atuais
 
-- Login e cadastro por e-mail e senha.
+- Login e cadastro por e-mail e senha.\n- Criação automática de perfil após cadastro.
 - Painel com indicadores.
 - Tarefas: criação, conclusão, filtros e exclusão.
 - Projetos, anotações e hábitos: cadastro e consulta.
