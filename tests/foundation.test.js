@@ -9,7 +9,7 @@ async function migration(name) {
   return readFile(new URL(name, migrationDir), 'utf8');
 }
 
-test('o histórico do banco contém as quatro migrations em ordem', async () => {
+test('o histórico do banco contém as cinco migrations em ordem', async () => {
   const files = (await readdir(migrationDir)).filter(file => file.endsWith('.sql')).sort();
   assert.deepEqual(files, [
     '20261202124703_lifeos_core_schema.sql',
