@@ -36,13 +36,29 @@
           app.querySelector('.boot-error').textContent = String(message || 'Erro desconhecido');
         };
         window.addEventListener('error', (event) => {
-          showError(event.message || 'Falha ao carregar um arquivo da aplicação.');
-        });
+          if (event.target && event.target !== window) {
+            const resource = event.target.src || event.target.href || 'um recurso da aplicação';
+            showError('Não foi possível carregar ' + resource + '. Verifique a publicação dos arquivos.');
+            return;
+          }
+          showError(event.message || 'Falha ao executar o JavaScript da aplicação.');
+        }, true);
+
         window.addEventListener('unhandledrejection', (event) => {
           showError(event.reason?.message || event.reason || 'Falha inesperada ao iniciar a aplicação.');
         });
+
+        const entry = document.getElementById('lifeos-entry');
+        const startupTimer = window.setTimeout(() => {
+          showError('O JavaScript principal não terminou de carregar. Verifique a aba Network do navegador e confirme se os arquivos em /LifeOS/assets/ respondem com HTTP 200.');
+        }, 12000);
+        entry?.addEventListener('load', () => window.clearTimeout(startupTimer), { once: true });
+        entry?.addEventListener('error', () => {
+          window.clearTimeout(startupTimer);
+          showError('O navegador não conseguiu carregar o módulo principal do LifeOS.');
+        }, { once: true });
       })();
     </script>
-    <script type="module" src="/src/main.js"></script>
+    <script id="lifeos-entry" type="module" src="/src/main.js"></script>
   </body>
 </html>
