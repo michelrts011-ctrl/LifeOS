@@ -15,7 +15,7 @@ if (SUPABASE_URL && SUPABASE_KEY) {
   }
 }
 
-const state = { user: null, tasks: [], projects: [], notes: [], habits: [], section: 'overview', filter: 'all' };
+const state = { user: null, tasks: [], projects: [], notes: [], habits: [], section: 'overview', filter: 'all', loadError: '' };
 const $ = (selector, root = document) => root.querySelector(selector);
 const escapeHTML = (value = '') => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const dateLabel = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
@@ -58,15 +58,25 @@ function renderAuth() {
     const data = new FormData(event.currentTarget);
     const message = $('#auth-message');
     message.textContent = 'Conectando…';
-    const { error } = await supabase.auth.signInWithPassword({ email: data.get('email'), password: data.get('password') });
-    message.textContent = error ? error.message : 'Login realizado.';
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email: data.get('email'), password: data.get('password') });
+      message.textContent = error ? error.message : 'Login realizado.';
+    } catch (error) {
+      message.textContent = 'Não foi possível conectar ao serviço de autenticação. Tente novamente.';
+      console.error('Falha no login:', error);
+    }
   });
   $('#signup')?.addEventListener('click', async () => {
     const form = new FormData($('#auth-form'));
     const email = form.get('email'), password = form.get('password');
     if (!email || !password) { $('#auth-message').textContent = 'Preencha e-mail e senha para criar sua conta.'; return; }
-    const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.href.split('#')[0] } });
-    $('#auth-message').textContent = error ? error.message : 'Cadastro iniciado. Confira seu e-mail para confirmar a conta.';
+    try {
+      const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.href.split('#')[0] } });
+      $('#auth-message').textContent = error ? error.message : 'Cadastro iniciado. Confira seu e-mail para confirmar a conta.';
+    } catch (error) {
+      $('#auth-message').textContent = 'Não foi possível iniciar o cadastro. Verifique sua conexão e tente novamente.';
+      console.error('Falha no cadastro:', error);
+    }
   });
 }
 
@@ -143,7 +153,7 @@ function renderSection() {
   const content = $('#page-content');
   if (!content) return;
   const renderers = {overview:renderOverview,tasks:renderTasks,projects:renderProjects,notes:renderNotes,habits:renderHabits,settings:()=>pageHeading('PREFERÊNCIAS','Configurações','Gerencie sua conta e as preferências do LifeOS.')+'<section class="panel settings-card"><h3>Conta</h3><p class="muted">'+escapeHTML(state.user.email)+'</p><p class="muted">Seus dados são privados e protegidos pelas políticas de acesso do banco.</p></section>'};
-  content.innerHTML = (renderers[state.section] || renderOverview)();
+  content.innerHTML = (state.loadError ? '<div class="notice" role="alert">' + escapeHTML(state.loadError) + '</div>' : '') + (renderers[state.section] || renderOverview)();
   content.querySelectorAll('[data-section]').forEach(button=>button.addEventListener('click',()=>{state.section=button.dataset.section;shell();}));
   content.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{state.filter=button.dataset.filter;renderSection();}));
   content.querySelectorAll('[data-complete]').forEach(button=>button.addEventListener('click',()=>toggleTask(button.dataset.complete)));
@@ -154,6 +164,7 @@ function renderSection() {
 async function loadData(expectedUserId = state.user?.id) {
   if (!expectedUserId || state.user?.id !== expectedUserId) return;
 
+  state.loadError = '';
   const tables = ['tasks','projects','notes','habits'];
   const results = await Promise.all(
     tables.map(table => supabase.from(table).select('*').order('created_at', { ascending: false }))
@@ -163,13 +174,18 @@ async function loadData(expectedUserId = state.user?.id) {
   // Nunca aplique respostas da conta anterior à interface da conta atual.
   if (state.user?.id !== expectedUserId) return;
 
+  const failedTables = [];
   for (let i = 0; i < tables.length; i++) {
     if (results[i].error) {
       console.error('Erro ao carregar', tables[i], results[i].error);
       state[tables[i]] = [];
+      failedTables.push(tables[i]);
     } else {
       state[tables[i]] = results[i].data || [];
     }
+  }
+  if (failedTables.length) {
+    state.loadError = 'Alguns dados não puderam ser carregados (' + failedTables.join(', ') + '). Verifique a conexão com o Supabase e as permissões da sua conta.';
   }
 
   shell();
@@ -243,9 +259,16 @@ function start() {
 
         if (nextUser) {
           shell();
-          queueMicrotask(() => loadData(nextUserId).catch(error => {
-            console.error('Falha ao carregar os dados:', error);
-          }));
+          // Executa após o callback de auth terminar. Evita chamadas assíncronas
+          // reentrantes no ciclo interno de onAuthStateChange do supabase-js.
+          window.setTimeout(() => {
+            loadData(nextUserId).catch(error => {
+              console.error('Falha ao carregar os dados:', error);
+              if (state.user?.id !== nextUserId) return;
+              state.loadError = 'Não foi possível carregar seus dados. Verifique se o projeto Supabase está ativo e tente novamente.';
+              shell();
+            });
+          }, 0);
         } else {
           renderAuth();
         }

@@ -23,7 +23,7 @@ jobs:
         run: npm install
       - name: Run foundation tests
         run: npm test
-      - name: Audit dependencies (non-blocking report)
+      - name: Audit dependencies (blocking on high severity)
         run: npm audit --audit-level=high
       - name: Build
         run: npm run build
