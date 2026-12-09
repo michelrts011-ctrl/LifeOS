@@ -73,12 +73,12 @@ jobs:
               if (!page.ok) throw new Error(`Página retornou HTTP ${page.status}`);
 
               const html = await page.text();
-              if (/src=["']\\/src\\/main\\.js["']/.test(html)) {
+              if (/src=["']\/src\/main\.js["']/.test(html)) {
                 throw new Error('O Pages está servindo o index.html de desenvolvimento, não o HTML compilado do Vite.');
               }
 
-              const jsPath = html.match(/<script[^>]+src=["']([^"']+\\.js)["']/i)?.[1];
-              const cssPath = html.match(/<link[^>]+href=["']([^"']+\\.css)["']/i)?.[1];
+              const jsPath = html.match(/<script[^>]+src=["']([^"']+\.js)["']/i)?.[1];
+              const cssPath = html.match(/<link[^>]+href=["']([^"']+\.css)["']/i)?.[1];
               if (!jsPath || !cssPath || !html.includes('/LifeOS/assets/')) {
                 throw new Error('O HTML publicado não referencia os bundles esperados em /LifeOS/assets/.');
               }
