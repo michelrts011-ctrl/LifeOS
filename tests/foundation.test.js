@@ -89,3 +89,11 @@ test('a migration cria perfil automaticamente após cadastro sem expor função 
   assert.match(sql, /on conflict \(id\) do nothing/i);
   assert.match(sql, /revoke all on function public\.handle_new_user\(\) from public, anon, authenticated/i);
 });
+
+
+test('o watchdog só acusa falha quando o módulo não sinaliza inicialização', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const source = await readFile(new URL('main.js', sourceDir), 'utf8');
+  assert.match(html, /if \(window\.__LIFEOS_BOOTED__\) return/);
+  assert.match(source, /window\.__LIFEOS_BOOTED__ = true/);
+});
