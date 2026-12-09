@@ -16,7 +16,7 @@ test('o histórico do banco contém as cinco migrations em ordem', async () => {
     '20261202124719_lifeos_tenant_integrity.sql',
     '20261202134154_harden_updated_at_function_search_path.sql',
     '20261202134534_optimize_rls_and_fk_indexes.sql',
-    '20261209140000_create_profile_on_signup.sql',
+    '20261209134021_create_profile_on_signup.sql',
   ]);
 });
 
@@ -79,7 +79,7 @@ test('falhas ao carregar dados são apresentadas na interface', async () => {
 
 
 test('a migration cria perfil automaticamente após cadastro sem expor função privilegiada', async () => {
-  const sql = await migration('20261209140000_create_profile_on_signup.sql');
+  const sql = await migration('20261209134021_create_profile_on_signup.sql');
   assert.match(sql, /security definer/i);
   assert.match(sql, /set search_path = ''/i);
   assert.match(sql, /after insert on auth\.users/i);
