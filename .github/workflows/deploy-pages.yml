@@ -58,3 +58,45 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify published site and production assets
+        env:
+          PAGES_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          node --input-type=module <<'NODE'
+          const base = process.env.PAGES_URL;
+          if (!base) throw new Error('O GitHub Pages não retornou a URL da publicação.');
+
+          let lastError;
+          for (let attempt = 1; attempt <= 12; attempt += 1) {
+            try {
+              const page = await fetch(base, { cache: 'no-store' });
+              if (!page.ok) throw new Error(`Página retornou HTTP ${page.status}`);
+
+              const html = await page.text();
+              if (/src=["']\\/src\\/main\\.js["']/.test(html)) {
+                throw new Error('O Pages está servindo o index.html de desenvolvimento, não o HTML compilado do Vite.');
+              }
+
+              const jsPath = html.match(/<script[^>]+src=["']([^"']+\\.js)["']/i)?.[1];
+              const cssPath = html.match(/<link[^>]+href=["']([^"']+\\.css)["']/i)?.[1];
+              if (!jsPath || !cssPath || !html.includes('/LifeOS/assets/')) {
+                throw new Error('O HTML publicado não referencia os bundles esperados em /LifeOS/assets/.');
+              }
+
+              for (const assetPath of [jsPath, cssPath]) {
+                const assetUrl = new URL(assetPath, base);
+                const asset = await fetch(assetUrl, { method: 'HEAD', cache: 'no-store' });
+                if (!asset.ok) throw new Error(`Asset ${assetUrl.pathname} retornou HTTP ${asset.status}`);
+              }
+
+              console.log('GitHub Pages está servindo o HTML compilado e os bundles JS/CSS com HTTP 200.');
+              process.exit(0);
+            } catch (error) {
+              lastError = error;
+              console.log(`Verificação ${attempt}/12: ${error.message}`);
+              if (attempt < 12) await new Promise(resolve => setTimeout(resolve, 5000));
+            }
+          }
+
+          throw new Error(`A publicação foi concluída, mas o site público não passou na verificação: ${lastError?.message}`);
+          NODE
